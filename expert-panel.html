@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>多專家圓桌討論</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600&family=DM+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F7F5F0;
+    --surface: #FFFFFF;
+    --surface2: #F0EDE8;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --text: #1A1814;
+    --text2: #6B6560;
+    --text3: #9E9890;
+    --accent: #2A2420;
+    --gold: #C4933F;
+    --green-bg: #EBF2E8;
+    --blue-bg: #E8EDF5;
+    --amber-bg: #F5EFE0;
+    --rose-bg: #F5E8EC;
+    --green-text: #2D5A1B;
+    --blue-text: #1B3A6B;
+    --amber-text: #6B4A10;
+    --rose-text: #6B1B30;
+    --conclusion-bg: #1A1814;
+    --conclusion-text: #F0EDE8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  /* Header */
+  .header {
+    background: var(--accent);
+    color: var(--conclusion-text);
+    padding: 20px 40px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    border-bottom: 2px solid var(--gold);
+  }
+
+  .header-title {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: #F0EDE8;
+  }
+
+  .header-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--gold);
+    letter-spacing: 1px;
+  }
+
+  /* Layout */
+  .main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 24px;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  /* Left panel */
+  .left-panel { display: flex; flex-direction: column; gap: 16px; }
+
+  .section-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text3);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+
+  /* API Key */
+  .api-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .api-input {
+    flex: 1;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 8px 12px;
+    border: 0.5px solid var(--border2);
+    border-radius: 8px;
+    background: var(--surface2);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .api-input:focus { border-color: var(--gold); }
+
+  .btn-eye {
+    padding: 8px 10px;
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+    color: var(--text3);
+    font-size: 13px;
+    transition: background 0.15s;
+  }
+
+  .btn-eye:hover { background: var(--surface2); }
+
+  .api-hint {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 6px;
+  }
+
+  .api-hint a { color: var(--gold); text-decoration: none; }
+
+  /* Expert cards */
+  .expert-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .expert-item {
+    border: 0.5px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .expert-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    background: var(--surface);
+    transition: background 0.15s;
+  }
+
+  .expert-header:hover { background: var(--surface2); }
+
+  .expert-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+
+  .expert-meta { flex: 1; }
+  .expert-name { font-size: 13px; font-weight: 500; }
+  .expert-role { font-size: 11px; color: var(--text3); }
+
+  .toggle-icon {
+    font-size: 10px;
+    color: var(--text3);
+    transition: transform 0.2s;
+  }
+
+  .expert-body {
+    display: none;
+    padding: 0 12px 10px;
+    background: var(--surface);
+    border-top: 0.5px solid var(--border);
+  }
+
+  .expert-body.open { display: block; }
+
+  .expert-body textarea {
+    width: 100%;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 12px;
+    color: var(--text);
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    resize: none;
+    height: 90px;
+    outline: none;
+    margin-top: 8px;
+    line-height: 1.6;
+    transition: border-color 0.15s;
+  }
+
+  .expert-body textarea:focus { border-color: var(--gold); }
+
+  /* Topic */
+  #topicTextarea {
+    width: 100%;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--surface);
+    border: 0.5px solid var(--border2);
+    border-radius: 8px;
+    padding: 10px 12px;
+    resize: none;
+    height: 130px;
+    outline: none;
+    line-height: 1.7;
+    transition: border-color 0.15s;
+  }
+
+  #topicTextarea:focus { border-color: var(--gold); }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .rounds-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 80px;
+    height: 3px;
+    background: var(--border2);
+    border-radius: 99px;
+    outline: none;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+  }
+
+  .btn-start {
+    flex: 1;
+    padding: 10px 18px;
+    font-family: 'Noto Serif TC', serif;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    cursor: pointer;
+    border-radius: 8px;
+    border: 1.5px solid var(--accent);
+    background: var(--accent);
+    color: #F0EDE8;
+    transition: all 0.2s;
+  }
+
+  .btn-start:hover:not(:disabled) {
+    background: #2F2924;
+    border-color: #2F2924;
+  }
+
+  .btn-start:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* Progress */
+  .progress-wrap {
+    height: 2px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: var(--gold);
+    border-radius: 99px;
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+
+  /* Right panel - discussion */
+  .right-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    position: sticky;
+    top: 24px;
+  }
+
+  .discussion-wrap {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    min-height: 560px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .discussion-header {
+    padding: 14px 20px;
+    border-bottom: 0.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .discussion-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--text3);
+    text-transform: uppercase;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--border2);
+    transition: background 0.3s;
+  }
+
+  .status-dot.active { background: var(--gold); animation: pulse 1.2s infinite; }
+  .status-dot.done { background: #5A9A45; animation: none; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .discussion-body {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+    max-height: 620px;
+    scroll-behavior: smooth;
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 300px;
+    color: var(--text3);
+    gap: 12px;
+    text-align: center;
+  }
+
+  .empty-icon {
+    font-size: 36px;
+    opacity: 0.5;
+  }
+
+  .empty-text { font-size: 13px; line-height: 1.8; }
+
+  /* Round divider */
+  .round-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0 16px;
+  }
+
+  .round-divider::before, .round-divider::after {
+    content: '';
+    flex: 1;
+    height: 0.5px;
+    background: var(--border);
+  }
+
+  .round-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text3);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* Message */
+  .msg-block {
+    margin-bottom: 20px;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .msg-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .msg-name {
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .msg-round {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    margin-left: auto;
+    letter-spacing: 1px;
+  }
+
+  .msg-body {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.75;
+    padding-left: 40px;
+    white-space: pre-wrap;
+  }
+
+  .typing-msg .msg-body {
+    color: var(--text3);
+    font-style: italic;
+  }
+
+  /* Conclusion */
+  .conclusion-block {
+    background: var(--conclusion-bg);
+    border-radius: 10px;
+    padding: 20px;
+    margin-top: 20px;
+    animation: slideIn 0.4s ease;
+  }
+
+  .conclusion-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .conclusion-body {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 13px;
+    color: var(--conclusion-text);
+    line-height: 1.85;
+    white-space: pre-wrap;
+  }
+
+  /* Error toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: #5A1B1B;
+    color: #FFD0D0;
+    font-size: 12px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    opacity: 0;
+    transition: opacity 0.3s;
+    max-width: 320px;
+    z-index: 999;
+  }
+
+  .toast.show { opacity: 1; }
+
+  /* Scrollbar */
+  .discussion-body::-webkit-scrollbar { width: 4px; }
+  .discussion-body::-webkit-scrollbar-track { background: transparent; }
+  .discussion-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-title">多專家圓桌討論</div>
+  <div class="header-sub">MULTI-EXPERT PANEL · POWERED BY CLAUDE</div>
+</div>
+
+<div class="main">
+
+  <!-- Left -->
+  <div class="left-panel">
+
+    <!-- API Key -->
+    <div class="card">
+      <div class="section-title">API 金鑰</div>
+      <div class="api-row">
+        <input type="password" class="api-input" id="apiKey" placeholder="sk-ant-api03-..." autocomplete="off">
+        <button class="btn-eye" onclick="toggleApiKey()" title="顯示/隱藏">👁</button>
+      </div>
+      <div class="api-hint">
+        金鑰僅存於本機記憶體，不上傳任何伺服器。<br>
+        <a href="https://console.anthropic.com/settings/keys" target="_blank">取得 API 金鑰 →</a>
+      </div>
+    </div>
+
+    <!-- Experts -->
+    <div class="card">
+      <div class="section-title">專家團隊</div>
+      <div class="expert-list" id="expertList"></div>
+    </div>
+
+    <!-- Topic -->
+    <div class="card">
+      <div class="section-title">討論議題與背景資料</div>
+      <textarea id="topicTextarea" placeholder="輸入議題與相關背景資料...
+
+範例：公司正評估以 5 億美元收購一家美國上市的 SaaS 公司（EV/Revenue 約 4x）。目標公司年營收 1.2 億美元，成長率 18%，但尚未獲利。請各位專家就此交易是否應推進、條件如何設計，提出看法。"></textarea>
+    </div>
+
+    <!-- Controls -->
+    <div class="card">
+      <div class="controls" style="margin-bottom:14px;">
+        <div class="rounds-wrap">
+          <span>討論輪數</span>
+          <input type="range" min="1" max="3" value="2" step="1" id="rounds"
+            oninput="document.getElementById('roundsOut').textContent=this.value">
+          <span id="roundsOut" style="font-family:'DM Mono',monospace;font-size:12px;min-width:10px;">2</span>
+        </div>
+        <button class="btn-start" id="startBtn" onclick="startDiscussion()">開始討論</button>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+    </div>
+
+  </div>
+
+  <!-- Right -->
+  <div class="right-panel">
+    <div class="discussion-wrap">
+      <div class="discussion-header">
+        <div class="discussion-title">討論記錄</div>
+        <div class="status-dot" id="statusDot"></div>
+      </div>
+      <div class="discussion-body" id="discussionBody">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">◎</div>
+          <div class="empty-text">
+            設定 API 金鑰、輸入議題<br>按下「開始討論」，四位專家將展開對話
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const EXPERTS = [
+  {
+    id: 0, name: '財務長', role: 'CFO / 財務專家', emoji: '💼',
+    color: '#EBF2E8', textColor: '#2D5A1B',
+    prompt: '你是一位資深CFO，專注於財務可行性、資本配置、IRR/NPV分析、風險控管與資金結構。請用繁體中文，從財務角度提出具體、有深度的意見，並回應其他專家的觀點。保持專業但簡潔，每次發言約150-250字。'
+  },
+  {
+    id: 1, name: '法律顧問', role: 'General Counsel', emoji: '⚖️',
+    color: '#E8EDF5', textColor: '#1B3A6B',
+    prompt: '你是一位M&A法律顧問，專注於交易架構合規、監管審查、合約風險與保護條款設計。請用繁體中文，從法律角度提出具體、有深度的意見，並回應其他專家的觀點。保持專業但簡潔，每次發言約150-250字。'
+  },
+  {
+    id: 2, name: '策略顧問', role: 'Strategy Director', emoji: '📊',
+    color: '#F5EFE0', textColor: '#6B4A10',
+    prompt: '你是一位策略顧問，專注於市場定位、競爭態勢、商業模式邏輯與長期成長路徑。請用繁體中文，從策略角度提出具體、有深度的意見，並回應其他專家的觀點。保持專業但簡潔，每次發言約150-250字。'
+  },
+  {
+    id: 3, name: '營運長', role: 'COO / 執行專家', emoji: '🔧',
+    color: '#F5E8EC', textColor: '#6B1B30',
+    prompt: '你是一位COO，專注於執行可行性、整合複雜度、人才與組織風險、時間表規劃。請用繁體中文，從執行角度提出具體、有深度的意見，並回應其他專家的觀點。保持專業但簡潔，每次發言約150-250字。'
+  }
+];
+
+// Build expert list
+function buildExperts() {
+  const list = document.getElementById('expertList');
+  EXPERTS.forEach(e => {
+    const item = document.createElement('div');
+    item.className = 'expert-item';
+    item.innerHTML = `
+      <div class="expert-header" onclick="toggleExpert(${e.id})">
+        <div class="expert-avatar" style="background:${e.color};">${e.emoji}</div>
+        <div class="expert-meta">
+          <div class="expert-name">${e.name}</div>
+          <div class="expert-role">${e.role}</div>
+        </div>
+        <span class="toggle-icon" id="toggle-${e.id}">▼</span>
+      </div>
+      <div class="expert-body" id="body-${e.id}">
+        <textarea id="prompt-${e.id}" placeholder="角色設定...">${e.prompt}</textarea>
+      </div>`;
+    list.appendChild(item);
+  });
+}
+
+function toggleExpert(id) {
+  const body = document.getElementById('body-' + id);
+  const icon = document.getElementById('toggle-' + id);
+  body.classList.toggle('open');
+  icon.style.transform = body.classList.contains('open') ? 'rotate(180deg)' : '';
+}
+
+function toggleApiKey() {
+  const inp = document.getElementById('apiKey');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+function getPrompts() {
+  return EXPERTS.map(e => document.getElementById('prompt-' + e.id).value);
+}
+
+function setProgress(pct) {
+  document.getElementById('progressBar').style.width = pct + '%';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+function setStatus(state) {
+  const dot = document.getElementById('statusDot');
+  dot.className = 'status-dot' + (state === 'active' ? ' active' : state === 'done' ? ' done' : '');
+}
+
+function scrollBottom() {
+  const body = document.getElementById('discussionBody');
+  body.scrollTop = body.scrollHeight;
+}
+
+function addRoundDivider(round) {
+  const body = document.getElementById('discussionBody');
+  const d = document.createElement('div');
+  d.className = 'round-divider';
+  d.innerHTML = `<span class="round-label">第 ${round} 輪討論</span>`;
+  body.appendChild(d);
+}
+
+function addTypingMsg(expert) {
+  const body = document.getElementById('discussionBody');
+  const d = document.createElement('div');
+  d.className = 'msg-block typing-msg';
+  d.id = 'typing-' + expert.id;
+  d.innerHTML = `
+    <div class="msg-header">
+      <div class="msg-avatar" style="background:${expert.color}">${expert.emoji}</div>
+      <div class="msg-name" style="color:${expert.textColor}">${expert.name}</div>
+    </div>
+    <div class="msg-body">思考中...</div>`;
+  body.appendChild(d);
+  scrollBottom();
+}
+
+function removeTyping(id) {
+  const el = document.getElementById('typing-' + id);
+  if (el) el.remove();
+}
+
+function addMsg(expert, content, round) {
+  const body = document.getElementById('discussionBody');
+  const d = document.createElement('div');
+  d.className = 'msg-block';
+  d.innerHTML = `
+    <div class="msg-header">
+      <div class="msg-avatar" style="background:${expert.color}">${expert.emoji}</div>
+      <div class="msg-name" style="color:${expert.textColor}">${expert.name}</div>
+      <div class="msg-round">R${round}</div>
+    </div>
+    <div class="msg-body">${escHtml(content)}</div>`;
+  body.appendChild(d);
+  scrollBottom();
+}
+
+function addConclusionTyping() {
+  const body = document.getElementById('discussionBody');
+  const d = document.createElement('div');
+  d.className = 'conclusion-block';
+  d.id = 'conclusion-block';
+  d.innerHTML = `<div class="conclusion-label">綜合結論</div><div class="conclusion-body" style="color:#888;font-style:italic">主持人整合各方意見中...</div>`;
+  body.appendChild(d);
+  scrollBottom();
+}
+
+function setConclusion(text) {
+  const block = document.getElementById('conclusion-block');
+  if (block) {
+    block.querySelector('.conclusion-body').style.fontStyle = '';
+    block.querySelector('.conclusion-body').style.color = '';
+    block.querySelector('.conclusion-body').textContent = text;
+  }
+  scrollBottom();
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+async function callClaude(apiKey, systemPrompt, userMsg) {
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      system: systemPrompt,
+      messages: [{ role: 'user', content: userMsg }]
+    })
+  });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(err?.error?.message || `HTTP ${resp.status}`);
+  }
+  const data = await resp.json();
+  return data.content?.[0]?.text || '';
+}
+
+function buildHistory(messages) {
+  return messages.map(m => `【${m.name}】\n${m.content}`).join('\n\n---\n\n');
+}
+
+let isRunning = false;
+
+async function startDiscussion() {
+  if (isRunning) return;
+
+  const apiKey = document.getElementById('apiKey').value.trim();
+  const topic = document.getElementById('topicTextarea').value.trim();
+  const rounds = parseInt(document.getElementById('rounds').value);
+  const prompts = getPrompts();
+
+  if (!apiKey) { showToast('請先輸入 Anthropic API 金鑰'); return; }
+  if (!apiKey.startsWith('sk-ant')) { showToast('API 金鑰格式不正確，應以 sk-ant 開頭'); return; }
+  if (!topic) { showToast('請輸入討論議題與背景資料'); return; }
+
+  isRunning = true;
+  const btn = document.getElementById('startBtn');
+  btn.disabled = true;
+  btn.textContent = '討論進行中...';
+  setStatus('active');
+  setProgress(0);
+
+  // Clear board
+  const body = document.getElementById('discussionBody');
+  body.innerHTML = '';
+
+  const messages = [];
+  const totalSteps = rounds * 4 + 1;
+  let step = 0;
+
+  for (let r = 1; r <= rounds; r++) {
+    addRoundDivider(r);
+    for (let i = 0; i < EXPERTS.length; i++) {
+      const expert = EXPERTS[i];
+      addTypingMsg(expert);
+
+      let userMsg;
+      if (messages.length === 0) {
+        userMsg = `請就以下議題提出你的專業初步看法：\n\n${topic}`;
+      } else {
+        userMsg = `以下是目前的討論記錄：\n\n${buildHistory(messages)}\n\n---\n【議題與背景資料】\n${topic}\n\n請回應上述討論，補充你的專業觀點，並對其他專家的意見提出回應或修正。`;
+      }
+
+      try {
+        const reply = await callClaude(apiKey, prompts[i], userMsg);
+        removeTyping(expert.id);
+        messages.push({ name: expert.name, content: reply });
+        addMsg(expert, reply, r);
+      } catch(e) {
+        removeTyping(expert.id);
+        showToast(`${expert.name} API 呼叫失敗：${e.message}`);
+        addMsg(expert, `（呼叫失敗：${e.message}）`, r);
+      }
+
+      step++;
+      setProgress(Math.round((step / totalSteps) * 88));
+    }
+  }
+
+  // Conclusion
+  addConclusionTyping();
+  const conclusionSystem = '你是一位中立、專業的討論主持人，擅長整合多方意見形塑最佳方案。請用繁體中文回應。';
+  const conclusionUser = `以下是四位專家（財務長、法律顧問、策略顧問、營運長）針對下列議題的完整討論記錄。\n\n【議題】\n${topic}\n\n【討論記錄】\n${buildHistory(messages)}\n\n請根據以上討論，整合各方觀點，形塑出最佳方案建議，結構如下：\n\n一、核心共識\n二、主要分歧與建議取捨\n三、行動建議（含關鍵前提條件）\n\n請條理清晰，具體可操作。`;
+
+  try {
+    const conclusion = await callClaude(apiKey, conclusionSystem, conclusionUser);
+    setConclusion(conclusion);
+  } catch(e) {
+    setConclusion(`結論生成失敗：${e.message}`);
+    showToast('結論生成失敗：' + e.message);
+  }
+
+  step++;
+  setProgress(100);
+  setStatus('done');
+
+  isRunning = false;
+  btn.disabled = false;
+  btn.textContent = '重新討論';
+}
+
+buildExperts();
+</script>
+</body>
+</html>
